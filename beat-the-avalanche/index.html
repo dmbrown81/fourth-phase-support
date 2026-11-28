@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121611">
+  <meta name="description" content="Three calls. One final series. Can you beat the Avalanche in this free Fourth Phase football challenge?">
+  <meta property="og:title" content="Beat the Avalanche · Fourth Phase">
+  <meta property="og:description" content="One final series. Call three plays and send a friend the same challenge.">
+  <title>Beat the Avalanche · Fourth Phase</title>
+  <link rel="icon" href="assets/avalanche.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="board.js" defer></script>
+  <script src="challenge.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> FOURTH PHASE</div>
+    <span class="header-label">FREE DRIVE CHALLENGE</span>
+  </header>
+  <main>
+    <section class="arena" aria-labelledby="challenge-title">
+      <div class="stadium">
+        <div class="matchup">
+          <img src="assets/avalanche.png" alt="">
+          <div><p class="eyebrow">THE FINAL SERIES</p><h1 id="challenge-title">Beat the Avalanche</h1></div>
+        </div>
+        <div class="target"><span>POINTS TO WIN</span><strong id="target">47</strong></div>
+      </div>
+      <div class="field" aria-hidden="true">
+        <div class="yard-numbers"><span>30</span><span>40</span><span>50</span><span>40</span><span>30</span></div>
+        <div class="chalk"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="football"></div>
+      </div>
+      <div class="scout"><strong id="scout-label">SCOUTING REPORT</strong><span id="scout-text">They bring six often. Call three plays before they show their hand.</span></div>
+    </section>
+
+    <section id="play" class="controls" aria-labelledby="play-title">
+      <div class="section-line"><h2 id="play-title">Call your series</h2><span id="progress" role="status">0 / 3 selected</span></div>
+      <div class="slots" id="slots" aria-label="Play order"></div>
+      <div class="cards" id="cards" aria-label="Available plays"></div>
+      <button class="primary" id="snap" type="button" disabled>Snap the ball</button>
+      <noscript><p>Enable JavaScript to play the drive challenge.</p></noscript>
+    </section>
+
+    <section id="result" class="controls result" aria-labelledby="result-title" hidden>
+      <div class="section-line"><h2 id="result-title" tabindex="-1"></h2><span id="result-score" role="status"></span></div>
+      <p id="result-context"></p>
+      <ol id="receipt" class="receipt" aria-label="Play-by-play"></ol>
+      <div class="result-actions">
+        <button type="button" class="primary" id="share">Challenge a friend</button>
+        <button type="button" class="secondary" id="retry">Play again</button>
+      </div>
+      <p id="share-status" role="status"></p>
+      <div class="store">
+        <div><p class="eyebrow">FOURTH PHASE</p><h2>Call a whole season.</h2><p>Build your playbook and coach your own program.</p></div>
+        <div class="store-links">
+          <a href="https://apps.apple.com/us/app/fourth-phase/id6819810111">App Store</a>
+          <a href="https://play.google.com/store/apps/details?id=com.dominicbrown.fourthphase&amp;referrer=utm_source%3Ddrive-challenge%26utm_medium%3Dweb">Google Play</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>CNRB STUDIOS</footer>
+</body>
+</html>

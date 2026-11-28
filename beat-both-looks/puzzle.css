@@ -1,0 +1,35 @@
+.puzzle-rules { margin: 0; padding: .8rem .9rem .5rem; line-height: 1.44; }
+.puzzle-rules strong { color: var(--gold); }
+.looks, .look-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.looks { padding: .2rem .8rem .8rem; }
+.look { border: 1px solid var(--line); padding: .52rem .63rem; background: var(--surface); }
+.look strong { display: block; font: 1.38rem Jersey, sans-serif; }
+.look p { margin: .22rem 0 0; color: var(--muted); font-size: .87rem; line-height: 1.35; }
+.slot[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: -2px; }
+.order-tip { margin: -.18rem 0 .68rem; color: var(--muted); font-size: .87rem; }
+.attempts { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.attempt { border: 1px solid var(--line); background: #181e16; padding: .7rem .8rem; }
+.attempt h3 { margin: 0; color: var(--ink); font-size: .96rem; }
+.attempt-order { margin: .26rem 0 .55rem; color: var(--muted); line-height: 1.4; font-size: .88rem; }
+.look-score { border-left: 2px solid #dfb572; padding-left: .55rem; line-height: 1.33; }
+.look-score[data-cleared="true"] { border-color: var(--green); }
+.look-score strong, .look-score span { display: block; }
+.look-score strong { color: var(--ink); font-size: .87rem; }
+.look-score span, .attempt-feedback { color: var(--muted); font-size: .88rem; }
+.attempt-feedback { margin: .58rem 0 0; line-height: 1.4; }
+#finish p { color: var(--muted); line-height: 1.4; margin: .45rem 0 .7rem; }
+#finish label { display: block; margin-bottom: .34rem; font-size: .9rem; }
+#share-result {
+  display: block; width: 100%; resize: vertical; min-height: 92px; margin-bottom: .55rem;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: .9rem/1.45 system-ui, sans-serif; padding: .6rem;
+}
+#share-result:focus-visible { outline: 2px solid var(--gold); }
+.puzzle-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
+#copy-status:empty { display: none; }
+@media (max-width: 390px) {
+  .puzzle-rules { padding: .65rem .58rem .4rem; }
+  .looks { padding: .18rem .5rem .52rem; }
+  .look { padding: .43rem; }
+  .puzzle-actions .secondary { padding-inline: .58rem; }
+}

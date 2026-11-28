@@ -32,8 +32,9 @@ button:focus-visible, a:focus-visible, h2:focus-visible { outline: 3px solid var
   padding: 1.15rem; background: linear-gradient(0deg, #0c100bf5, #11170b35), url(assets/stadium.png) center 38% / cover;
   image-rendering: pixelated;
 }
-.matchup { display: flex; gap: .8rem; align-items: center; }
-.matchup img { width: 64px; height: 64px; object-fit: contain; }
+.matchup { display: flex; min-width: 0; gap: .8rem; align-items: center; }
+.matchup > div { min-width: 0; }
+.matchup img { width: 64px; height: 64px; object-fit: contain; flex: none; }
 .eyebrow { color: var(--gold); margin: 0 0 .22rem; }
 h1, h2, .target strong { font-family: Jersey, sans-serif; font-weight: 400; margin: 0; }
 h1 { font-size: clamp(2.35rem, 7vw, 4.35rem); line-height: .84; }
@@ -104,7 +105,14 @@ h2 { font-size: 2.1rem; line-height: .94; }
 .receipt li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; min-height: 40px; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
 .receipt b { flex: none; color: var(--green); }
 .receipt small { display: inline-block; color: var(--muted); margin-left: .35rem; }
-.result-actions { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+.play-instructions { color: var(--muted); margin: 0 0 .65rem; line-height: 1.38; }
+.friend-target { border-left: 3px solid var(--gold); padding: .4rem .65rem; margin: 0 0 .7rem; background: var(--surface); color: var(--ink); }
+.score-reason { margin: 0 0 .75rem; padding: .7rem .85rem; background: var(--surface); border: 1px solid var(--line); }
+.score-reason h3 { margin: 0; font-size: .94rem; color: var(--gold); }
+.score-reason p { margin: .28rem 0 0; line-height: 1.4; color: var(--muted); }
+#score-math { font-variant-numeric: tabular-nums; }
+.result-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; }
+#share-status { overflow-wrap: anywhere; }
 #share-status:empty { display: none; }
 .store { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .9rem; margin-top: .9rem; border: 1px solid var(--line); background: var(--surface); }
 .store p:last-child { margin: .35rem 0 0; font-size: .9rem; }
@@ -129,5 +137,14 @@ footer { padding-block: 1.05rem; }
   .card { min-height: 82px; }
   .store { display: grid; }
   .slot { padding-inline: .33rem; }
+}
+@media (max-width: 390px) {
+  .stadium { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 5.1rem); align-items: center; }
+  .matchup img { width: 34px; height: 34px; }
+  h1 { font-size: clamp(1.9rem, 9.3vw, 2.35rem); overflow-wrap: anywhere; }
+  .target { padding-inline: .24rem; }
+  .target span { letter-spacing: .05em; }
+  .result-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #share { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }

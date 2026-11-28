@@ -37,6 +37,8 @@
 
     <section id="play" class="controls" aria-labelledby="play-title">
       <div class="section-line"><h2 id="play-title">Call your series</h2><span id="progress" role="status">0 / 3 selected</span></div>
+      <p class="play-instructions">Pick 3 plays in the order you want them to run. Score <span id="instruction-target">47</span> points to win.</p>
+      <p id="friend-target" class="friend-target" hidden></p>
       <div class="slots" id="slots" aria-label="Play order"></div>
       <div class="cards" id="cards" aria-label="Available plays"></div>
       <button class="primary" id="snap" type="button" disabled>Snap the ball</button>
@@ -46,9 +48,16 @@
     <section id="result" class="controls result" aria-labelledby="result-title" hidden>
       <div class="section-line"><h2 id="result-title" tabindex="-1"></h2><span id="result-score" role="status"></span></div>
       <p id="result-context"></p>
+      <p id="friend-result" class="friend-target" hidden></p>
       <ol id="receipt" class="receipt" aria-label="Play-by-play"></ol>
+      <div class="score-reason" id="score-reason" hidden>
+        <h3>Why it scored</h3>
+        <p id="reason-text"></p>
+        <p id="score-math"></p>
+      </div>
       <div class="result-actions">
         <button type="button" class="primary" id="share">Challenge a friend</button>
+        <button type="button" class="secondary" id="copy">Copy link</button>
         <button type="button" class="secondary" id="retry">Play again</button>
       </div>
       <p id="share-status" role="status"></p>

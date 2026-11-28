@@ -13,8 +13,22 @@ const shareStatus = byId('share-status');
 const football = document.querySelector('.football');
 const order = [];
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const multiplier = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+const params = new URL(location.href).searchParams;
+const [scoreParam, ...otherScores] = params.getAll('score');
+const friendScore = params.get('board') === board.id && !otherScores.length
+  && Object.values(board.results).some(outcome => String(outcome.points) === scoreParam)
+  ? Number(scoreParam)
+  : null;
+const friendTarget = byId('friend-target');
+const friendResult = byId('friend-result');
 let settled = null;
 byId('target').textContent = number.format(board.target);
+byId('instruction-target').textContent = number.format(board.target);
+if (friendScore !== null) {
+  friendTarget.textContent = `Your friend scored ${number.format(friendScore)} points. Can you beat it?`;
+  friendTarget.hidden = false;
+}
 
 function span(className, text) {
   const element = document.createElement('span');
@@ -106,6 +120,8 @@ async function showResult() {
   title.textContent = 'Series in progress';
   resultScore.textContent = '';
   resultContext.textContent = '';
+  friendResult.hidden = true;
+  byId('score-reason').hidden = true;
   receipt.replaceChildren();
   resultControls.forEach(element => { element.hidden = true; });
   play.hidden = true;
@@ -126,6 +142,20 @@ async function showResult() {
   resultContext.textContent = outcome.cleared
     ? `${number.format(outcome.yards)} yards. ${number.format(outcome.margin)} points over the target.`
     : `${number.format(outcome.yards)} yards. ${number.format(Math.abs(outcome.margin))} points short.`;
+  if (friendScore !== null) {
+    const benchmark = `${number.format(friendScore)} points`;
+    friendResult.textContent = outcome.points > friendScore
+      ? `You beat your friend's ${benchmark}.`
+      : outcome.points === friendScore
+        ? `You tied your friend at ${benchmark}.`
+        : `Your friend's ${benchmark} still leads.`;
+    friendResult.hidden = false;
+  }
+  const setup = multiplier.format(outcome.setupMultiplier);
+  const bigPlay = outcome.bigPlayMultiplier === 1 ? '' : ` × ${multiplier.format(outcome.bigPlayMultiplier)} Big Play`;
+  byId('reason-text').textContent = outcome.explanation;
+  byId('score-math').textContent = `${number.format(outcome.yards)} yards × ${setup} setup${bigPlay} = ${number.format(outcome.points)} points.`;
+  byId('score-reason').hidden = false;
   resultControls.forEach(element => { element.hidden = false; });
 }
 
@@ -144,35 +174,49 @@ byId('retry').addEventListener('click', () => {
   cardButtons.values().next().value.button.focus({ preventScroll: true });
 });
 
-byId('share').addEventListener('click', async () => {
-  if (!settled) return;
-  const url = new URL(location.href);
-  url.search = '';
-  url.hash = board.id;
-  const score = `${number.format(settled.points)}/${number.format(board.target)}`;
-  const text = `Fourth Phase · The Avalanche · ${score} pts. Beat my drive.`;
-  if (url.protocol === 'file:') {
-    shareStatus.textContent = `${text} A hosted link will be available when the pilot goes live.`;
-    return;
+function challengeInvite() {
+  if (!settled) return null;
+  if (location.protocol === 'file:') {
+    shareStatus.textContent = 'This is a local preview. Friend links need the hosted build.';
+    return null;
   }
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ board: board.id, score: String(settled.points) }).toString();
+  url.hash = board.id;
+  const title = 'Beat the Avalanche';
+  const text = `I scored ${number.format(settled.points)} points against The Avalanche in Fourth Phase. Can you beat my drive?`;
+  return { title, text, url: url.href };
+}
 
+async function copyInvite(invite) {
+  try {
+    await navigator.clipboard.writeText(invite.url);
+    shareStatus.textContent = 'Challenge link copied with your score.';
+  } catch {
+    const link = document.createElement('a');
+    link.href = invite.url;
+    link.textContent = invite.url;
+    shareStatus.replaceChildren(document.createTextNode('Copy this challenge link: '), link);
+  }
+}
+
+byId('copy').addEventListener('click', () => {
+  const invite = challengeInvite();
+  if (invite) void copyInvite(invite);
+});
+
+byId('share').addEventListener('click', async () => {
+  const invite = challengeInvite();
+  if (!invite) return;
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'Beat the Avalanche', text, url: url.href });
+      await navigator.share(invite);
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
     }
   }
-  try {
-    await navigator.clipboard.writeText(`${text} ${url.href}`);
-    shareStatus.textContent = 'Challenge link copied.';
-  } catch {
-    const link = document.createElement('a');
-    link.href = url.href;
-    link.textContent = url.href;
-    shareStatus.replaceChildren(document.createTextNode('Copy this challenge link: '), link);
-  }
+  await copyInvite(invite);
 });
 
 drawBoard();

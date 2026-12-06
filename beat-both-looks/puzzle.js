@@ -5,9 +5,17 @@ const maxTries = 3;
 const storageKey = `fourth-phase:private-puzzle:${board.id}`;
 const byId = id => document.getElementById(id);
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const source = new URLSearchParams(window.location.search).get('source');
 const tested = loadAttempts();
 const order = tested.at(-1)?.split(',') ?? [];
 let selectedSlot = null;
+
+if (source === 'x' || source === 'tiktok') {
+  const campaign = `${source}-bio-puzzle`;
+  byId('store-iphone').href = `https://apps.apple.com/app/id6819810111?pt=129571685&ct=${campaign}&mt=8`;
+  const referrer = new URLSearchParams({ utm_source: source, utm_campaign: campaign }).toString();
+  byId('store-android').href = `https://play.google.com/store/apps/details?id=com.dominicbrown.fourthphase&referrer=${encodeURIComponent(referrer)}`;
+}
 
 function loadAttempts() {
   try {

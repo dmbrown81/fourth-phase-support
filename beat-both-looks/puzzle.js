@@ -135,6 +135,14 @@ function attemptRow(key, index) {
   const outcomes = board.results[key];
   const calls = key.split(',').map(id => cardButtons.get(id).card.name);
   const row = element('li', '', 'attempt');
+  if (outcomes.some(look => look.cleared)) {
+    const totals = outcomes[0].gains.map((gain, i) => gain + outcomes[1].gains[i]);
+    const best = key.split(',')[totals.indexOf(Math.max(...totals))];
+    const pose = element('img', '', 'highlight');
+    pose.alt = '';
+    pose.src = cardButtons.get(best).card.type === 'Run' ? 'assets/run.png' : 'assets/pass.png';
+    row.append(pose);
+  }
   const heading = element('h3', `Try ${index + 1}`);
   heading.tabIndex = -1;
   row.append(heading, element('p', calls.join(' → '), 'attempt-order'));
@@ -177,6 +185,7 @@ function render() {
   byId('edit-order').hidden = done || !tested.length;
   byId('call-panel').hidden = done;
   byId('finish').hidden = !done;
+  byId('celebration').hidden = !solved;
   if (done) {
     byId('outcome').textContent = solved ? 'You beat both looks' : 'The Ceiling held';
     byId('finish-detail').textContent = solved
@@ -194,6 +203,7 @@ byId('snap').addEventListener('click', () => {
   selectedSlot = null;
   saveAttempts();
   render();
+  window.puzzlePresentation?.result(attemptSolved(key), finished());
   if (finished()) byId('outcome').focus();
   else byId('attempts').lastElementChild.querySelector('h3').focus();
 });

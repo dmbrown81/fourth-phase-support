@@ -33,3 +33,77 @@
   .look { padding: .43rem; }
   .puzzle-actions .secondary { padding-inline: .58rem; }
 }
+
+/* Under the Lights. Keep the line of scrimmage visible on narrow phones. */
+:root {
+  --bg: #091421; --surface: #14263a; --line: #354b62; --muted: #b8c8d7;
+  --ink: #fff8e6; --gold: #ffcb62; --green: #90dfb6;
+}
+.stadium {
+  isolation: isolate; overflow: hidden; display: flex; align-items: start;
+  min-height: clamp(186px, 34vw, 285px);
+  background: #102a43 url(assets/stadium.png?v=lights1) right bottom / cover;
+}
+#lineup, .stadium::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#lineup { object-fit: cover; object-position: right bottom; }
+.stadium::after {
+  content: ""; background: linear-gradient(180deg, #031126ee, #0311269e 34%, transparent 65%);
+}
+.matchup { text-shadow: 0 2px 4px #02101f; }
+.target { background: #061529e8; border-color: #b49454; }
+.slot, .attempt { background: #0f1e30; }
+.slot.filled, .card[aria-pressed="true"] { background: #2c2b26; border-color: var(--gold); }
+.card { border-top-color: #73c4a5; }
+.card[data-type*="pass"] { border-top-color: #8dbfe7; }
+.primary:disabled { color: #a6bacb; background: #1e3145; border-color: var(--line); }
+.audio-controls, .audio-controls button { display: flex; align-items: center; }
+.audio-controls button {
+  gap: .38rem; background: transparent; color: var(--muted); border: 0;
+  min-width: 44px; min-height: 44px; justify-content: center; padding: 0 .6rem;
+  font-size: .85rem; font-weight: 700;
+}
+#tune { color: var(--gold); padding-right: .15rem; }
+#sound[aria-pressed=true] { color: var(--green); }
+#sound[aria-pressed=true] .quiet, #sound[aria-pressed=false] .loud { display: none; }
+#radio {
+  width: min(95%, 25rem); max-width: none; padding: 1rem; background: var(--bg);
+  border: 1px solid var(--line); color: var(--ink); box-shadow: 0 1rem 4rem #0008;
+}
+#radio::backdrop { background: #020912bf; }
+#radio .section-line { align-items: center; }
+#radio .secondary { min-width: 44px; padding: 0; font-size: 1.55rem; }
+#radio label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--muted); font-size: .92rem; }
+#radio select {
+  display: block; width: 100%; min-height: 46px; margin: .4rem 0 1rem; padding: 0 .6rem;
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+}
+#radio input { width: 49%; min-height: 44px; accent-color: var(--gold); }
+#listen { margin-top: .9rem; }
+#audio-status:empty { display: none; }
+#celebration {
+  display: block; width: 100%; height: clamp(106px, 23vw, 176px); margin-bottom: .9rem;
+  object-fit: cover; object-position: 21% bottom; image-rendering: pixelated;
+}
+.highlight { float: right; width: 54px; height: 46px; object-fit: contain; image-rendering: pixelated; }
+.look-results { clear: both; }
+@media (prefers-reduced-motion: no-preference) {
+  .highlight { animation: catch .36s ease-out; }
+  @keyframes catch { from { opacity: 0; transform: translate(-14px, 5px); } }
+  .card:not(:disabled):active { transform: translateY(2px); }
+}
+@media (max-width: 560px) {
+  h1 { font-size: clamp(1.85rem, 8vw, 2.65rem); }
+  .eyebrow { font-size: .62rem; letter-spacing: .06em; }
+  .target { padding: .35rem; max-width: 5rem; }
+  .target strong { font-size: 2.3rem; }
+  .target span { font-size: .6rem; }
+  .audio-controls button { padding: 0 .32rem; font-size: .78rem; }
+  .masthead { gap: .1rem; }
+  .matchup { padding-top: .2rem; }
+}
+@media (max-width: 374px) {
+  .section-line h2 { font-size: 1.7rem; }
+  .section-line span { font-size: .78rem; }
+  #sound-state { display: none; }
+  .matchup img { display: none; }
+}

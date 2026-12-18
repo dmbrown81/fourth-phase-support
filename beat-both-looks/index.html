@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121611">
+  <meta name="theme-color" content="#091421">
   <title>Beat Both Looks · Fourth Phase</title>
   <meta name="description" content="One play order. Two defenses. Three tries. Play the free football puzzle from Fourth Phase.">
   <link rel="canonical" href="https://dmbrown81.github.io/fourth-phase-support/beat-both-looks/">
@@ -16,28 +16,61 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/ceiling.png">
   <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="puzzle.css">
+  <link rel="stylesheet" href="puzzle.css?v=lights1">
   <script src="board.js" defer></script>
-  <script src="puzzle.js" defer></script>
+  <script src="presentation.js?v=lights1" defer></script>
+  <script src="puzzle.js?v=lights1" defer></script>
 </head>
 <body>
   <header class="masthead">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> FOURTH PHASE</div>
-    <span class="header-label">FREE FOOTBALL PUZZLE</span>
+    <div class="audio-controls">
+      <button type="button" id="sound" aria-label="Sound" aria-pressed="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/><path class="quiet" d="m16 9 6 6m0-6-6 6"/>
+          <path class="loud" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+        </svg>
+        <span id="sound-state">Sound off</span>
+      </button>
+      <button type="button" id="tune" aria-haspopup="dialog" aria-label="Fourth Phase Radio">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" stroke="currentColor" stroke-width="2">
+          <path d="M3 6v6m4-9v12m4-10v8m4-6v4"/>
+        </svg>Radio
+      </button>
+    </div>
   </header>
+  <dialog id="radio" aria-labelledby="radio-title">
+    <div class="section-line">
+      <h2 id="radio-title">Fourth Phase Radio</h2>
+      <form method="dialog"><button class="secondary" aria-label="Close radio">×</button></form>
+    </div>
+    <label for="track">Chillhop · demo loops</label>
+    <select id="track">
+      <option value="a1">Golden Hour</option><option value="a2">Amber Pocket</option>
+      <option value="a3">Last Sunbeam</option><option value="b1">Under the Lights</option>
+      <option value="b2">Night Drive</option><option value="b3">Midnight Read</option>
+      <option value="c1">Saturday Morning</option><option value="c2">Porch Swing</option>
+      <option value="c3">Coffee Run</option><option value="">Music off</option>
+    </select>
+    <label for="crowd">Stadium atmosphere</label>
+    <select id="crowd">
+      <option value="pregame">Pre-game</option><option value="press" selected>Press Box</option>
+      <option value="lower">Lower Bowl</option><option value="">Stadium off</option>
+    </select>
+    <label for="music-level">Music <input id="music-level" type="range" value="55" aria-label="Music volume"></label>
+    <label for="effects-level">Effects &amp; crowd <input id="effects-level" type="range" value="70" aria-label="Effects and crowd volume"></label>
+    <button id="listen" type="button" class="primary">Turn sound on</button>
+    <p id="audio-status" role="status"></p>
+  </dialog>
   <main>
     <section class="arena" aria-labelledby="challenge-title">
       <div class="stadium">
+        <canvas id="lineup" width="896" height="416" aria-hidden="true"></canvas>
         <div class="matchup">
           <img src="assets/ceiling.png" alt="">
-          <div><p class="eyebrow">THE CEILING</p><h1 id="challenge-title">Beat Both Looks</h1></div>
+          <div><p class="eyebrow">THE CEILING · FREE PUZZLE</p><h1 id="challenge-title">Beat Both Looks</h1></div>
         </div>
         <div class="target"><span>POINTS PER LOOK</span><strong id="target">38</strong></div>
-      </div>
-      <div class="field" aria-hidden="true">
-        <div class="yard-numbers"><span>30</span><span>40</span><span>50</span><span>40</span><span>30</span></div>
-        <div class="chalk"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="football"></div>
       </div>
       <p class="puzzle-rules">Pick and order three plays. The same order faces both defenses. Score <strong>at least 38 against each</strong> in three tries.</p>
       <div id="looks" class="looks" aria-label="Defensive looks"></div>
@@ -59,6 +92,7 @@
     </section>
 
     <section id="finish" class="controls" aria-labelledby="outcome" hidden>
+      <canvas id="celebration" width="844" height="241" aria-hidden="true" hidden></canvas>
       <h2 id="outcome" tabindex="-1"></h2>
       <p id="finish-detail"></p>
       <label for="share-result">Spoiler-free result</label>

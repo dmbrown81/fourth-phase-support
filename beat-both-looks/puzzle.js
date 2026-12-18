@@ -155,6 +155,12 @@ function attemptRow(key, index) {
     scores.append(score);
   });
   row.append(scores);
+  if (window.puzzleFilm) {
+    const watch = element('button', 'Watch plays', 'watch secondary');
+    watch.type = 'button';
+    watch.addEventListener('click', () => window.puzzleFilm.show(row, key));
+    row.append(watch);
+  }
   const feedback = missFeedback(outcomes);
   for (const line of feedback) row.append(element('p', line, 'attempt-feedback'));
   if (!feedback.length) row.append(element('p', 'The same order cleared both defenses.', 'attempt-feedback'));
@@ -176,6 +182,7 @@ function resultText() {
 }
 
 function render() {
+  window.puzzleFilm?.stop();
   const done = finished();
   const solved = attemptSolved(tested.at(-1));
   const left = maxTries - tested.length;
@@ -203,12 +210,17 @@ byId('snap').addEventListener('click', () => {
   selectedSlot = null;
   saveAttempts();
   render();
-  window.puzzlePresentation?.result(attemptSolved(key), finished());
-  if (finished()) byId('outcome').focus();
-  else byId('attempts').lastElementChild.querySelector('h3').focus();
+  const row = byId('attempts').lastElementChild;
+  const result = () => window.puzzlePresentation?.result(attemptSolved(key), finished());
+  if (window.puzzleFilm) window.puzzleFilm.show(row, key, result);
+  else {
+    result();
+    row.querySelector('h3').focus();
+  }
 });
 
 byId('edit-order').addEventListener('click', () => {
+  window.puzzleFilm?.stop();
   slotButtons[0].button.focus();
 });
 
@@ -231,9 +243,12 @@ byId('reset').addEventListener('click', () => {
   byId('copy-status').textContent = '';
   saveAttempts();
   render();
+  window.puzzlePresentation?.nextGame();
   cardButtons.values().next().value.button.focus();
 });
 
+// A restored attempt belongs to the existing game. Only new games reshuffle.
+if (!tested.length) window.puzzlePresentation?.nextGame();
 byId('target').textContent = number.format(board.target);
 byId('looks').replaceChildren(...board.looks.map(look => {
   const box = element('div', '', 'look');

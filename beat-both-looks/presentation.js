@@ -46,7 +46,7 @@
   const key = 'fourth-phase:beat-both-looks:mix';
   const muteKey = 'fourth-phase:beat-both-looks:muted';
   // Permission to play is separate from playback. A fresh page always starts silent.
-  let muted = false;
+  let muted = false, previous = null;
   try {
     muted = localStorage.getItem(muteKey) === 'true';
     const saved = JSON.parse(localStorage.getItem(key));
@@ -54,10 +54,36 @@
       if (typeof saved?.[control.id] !== 'string') continue;
       if (control.options && !Array.from(control.options).some(o => o.value === saved[control.id])) continue;
       control.value = saved[control.id];
+      if (control === track) previous = track.value;
     }
   } catch { /* A private tab can still mix audio. */ }
 
   let context, musicBus, fxBus, enabled = false, resultTimer;
+  // The shuffle bag lives entirely outside the puzzle and its attempt storage.
+  const shuffleKey = 'fourth-phase:beat-both-looks:shuffle';
+  const songs = Array.from(track.options, option => option.value).filter(Boolean);
+  let remaining = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(shuffleKey));
+    if (Array.isArray(saved)) remaining = [...new Set(saved.filter(id => songs.includes(id)))];
+  } catch { /* Use the in-memory bag. */ }
+  function saveMix() {
+    try {
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(controls.map(c => [c.id, c.value]))));
+      localStorage.setItem(shuffleKey, JSON.stringify(remaining));
+    } catch { /* Storage is optional. */ }
+  }
+  function nextGame() {
+    if (!track.value) return; // Respect Music off even when sound effects are enabled.
+    const last = previous;
+    if (!remaining.length) remaining = songs.slice();
+    const choices = remaining.length > 1 ? remaining.filter(id => id !== last) : remaining;
+    const id = choices[Math.floor(Math.random() * choices.length)];
+    remaining = remaining.filter(song => song !== id);
+    previous = track.value = id;
+    saveMix();
+    if (enabled) play(true);
+  }
   const layers = new Map();
   const clips = new Map();
   function reflect() {
@@ -165,9 +191,11 @@
   get('tune').addEventListener('click', () => radio.showModal());
   for (const control of controls) {
     control.addEventListener('change', () => {
-      try {
-        localStorage.setItem(key, JSON.stringify(Object.fromEntries(controls.map(c => [c.id, c.value]))));
-      } catch { /* Storage is optional. */ }
+      if (control === track) {
+        previous = track.value;
+        remaining = remaining.filter(id => id !== track.value);
+      }
+      saveMix();
       if (!muted && (enabled || (control.options && control.value))) play();
     });
   }
@@ -197,11 +225,18 @@
     }
   });
   window.puzzlePresentation = {
+    nextGame,
+    snap() {
+      clearTimeout(resultTimer);
+      cue('snap');
+    },
+    impact(phase) {
+      cue(phase === 'CATCH' ? 'pass_catch' : 'run_hit');
+    },
     result(solved, done) {
       if (!enabled) return;
       clearTimeout(resultTimer);
-      cue('snap');
-      resultTimer = setTimeout(() => cue(solved ? 'win' : done ? 'lose' : 'reveal'), 340);
+      resultTimer = setTimeout(() => cue(solved ? 'win' : done ? 'lose' : 'reveal'), 120);
     },
   };
 })();

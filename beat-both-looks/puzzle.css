@@ -110,3 +110,29 @@ html { scroll-padding-top: 70px; }
   #sound-state { display: none; }
   .matchup img { display: none; }
 }
+
+/* Film Room • the same call against both looks, on one playback clock. */
+.watch { margin-top: .6rem; min-height: 44px; font-size: .88rem; color: var(--gold); }
+.film { clear: both; margin: .65rem 0 .85rem; }
+.film-bar, .film figcaption { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.film-bar { margin-bottom: .42rem; }
+.film-call { font: clamp(1.35rem, 6.3vw, 2rem)/1 Jersey, sans-serif; color: var(--gold); }
+.film-toggle { padding-inline: .85rem; min-height: 44px; font-size: .88rem; }
+.fields, .film-calls { display: grid; gap: .48rem; }
+.fields { grid-template-columns: 1fr 1fr; }
+.film figure { margin: 0; min-width: 0; background: var(--surface); border: 1px solid var(--line); }
+.film figcaption { padding: .32rem .55rem; font-size: .91rem; }
+.film figcaption span { color: var(--gold); font-size: .8rem; font-weight: 800; letter-spacing: .04em; }
+.film canvas { display: block; width: 100%; height: auto; background: #164c32; }
+.film-calls { margin-top: .5rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.film-calls button {
+  min-height: 44px; background: var(--surface); color: var(--muted);
+  font: 1.22rem/.96 Jersey, sans-serif; border: 1px solid var(--line); padding: .25rem;
+}
+.film-calls button[aria-pressed=true] { color: var(--gold); border-color: var(--gold); }
+@media (max-width: 665px) {
+  .fields { grid-template-columns: 1fr; }
+  .film figure { width: min(100%, 47svh); margin-inline: auto; }
+  .film-calls button { font-size: 1.08rem; }
+  .film { margin-inline: -.35rem; }
+}

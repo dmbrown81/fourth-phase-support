@@ -1,30 +1,28 @@
 'use strict';
 
 (() => {
-  const puzzle = window.FOURTH_PHASE_PUZZLE;
+  const get = id => document.getElementById(id);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const template = document.getElementById('film-template');
-  let assets, active;
+  let active;
+  const assets = new Map();
   function image(src) {
     const img = new Image();
     img.src = src;
     return img.decode().then(() => img);
   }
-  function load() {
-    if (!assets) {
-      assets = Promise.all([
-        fetch('assets/film.json').then(response => {
+  function load(system) {
+    if (!assets.has(system)) {
+      const bundle = Promise.all([
+        fetch('assets/film-' + system + '.json').then(response => {
           if (!response.ok) throw new Error('Film unavailable');
           return response.json();
         }),
         image('assets/film-players.png'), image('assets/turf.png'),
-      ]).catch(() => { assets = null; return null; });
+      ]).catch(() => { assets.delete(system); return null; });
+      assets.set(system, bundle);
     }
-    return assets;
+    return assets.get(system);
   }
-  // The first card gives the film time to arrive. Scoring never waits for it.
-  document.getElementById('cards').addEventListener('click', load, { once: true });
-
   function oval(ctx, x, y, w, h, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -45,7 +43,7 @@
     const [bx, by, flight] = ball;
     // Show the receiver's actual route separately from the flight of the pass.
     const receiver = clip[40].players.findIndex(player => player[3] > 0);
-    if (clip[40].phase === 'CATCH' && receiver >= 0) {
+    if (clip[40].phase.startsWith('CATCH') && receiver >= 0) {
       ctx.save();
       ctx.beginPath();
       for (let i = 0; i <= step; i++) {
@@ -98,140 +96,117 @@
   function stop() {
     if (!active) return;
     cancelAnimationFrame(active.frame);
-    active.watch.hidden = false;
-    active.panel.remove();
+    clearTimeout(active.timeout);
     active = null;
   }
-  function show(row, key, result) {
+  function show(puzzle, key, attempt, updateScore, onEnd) {
     stop();
-    const panel = template.content.firstElementChild.cloneNode(true);
-    const watch = row.querySelector('.watch');
-    const scores = row.querySelector('.look-results');
-    const title = panel.querySelector('.film-call');
-    const toggle = panel.querySelector('.film-toggle');
-    const figures = [...panel.querySelectorAll('figure')];
-    const calls = key.split(',').map(id => puzzle.hand.find(card => card.id === id));
+    const session = active = {};
+    const ctx = get('field').getContext('2d');
+    const calls = key.split(',').map(id => puzzle.hand.find(c => c.id === id));
     const outcomes = puzzle.results[key];
-    watch.hidden = true;
-    scores.before(panel);
-    const session = active = { panel, watch, frame: 0 };
-    const contexts = figures.map((figure, index) => {
-      figure.querySelector('strong').textContent = puzzle.looks[index].name;
-      return figure.querySelector('canvas').getContext('2d');
-    });
-    let data, clips, slot = 0, currentStep = -1, running = false;
-    let startTime, pausedAt, single;
-    function complete() {
-      if (result) result();
-      result = null;
+    const panels = [...get('live-scores').children];
+    const title = get('film-title');
+    const pause = get('pause'), next = get('advance');
+    let loaded, clips, turn = 0, elapsed = 0, last, drawn, paused = false;
+    function end() {
+      if (active !== session) return;
+      stop();
+      onEnd();
     }
-    function revealScores() {
-      scores.tabIndex = -1;
-      scores.focus({ preventScroll: true });
-      scores.scrollIntoView({ block: 'start' });
-    }
-    function finish() {
-      cancelAnimationFrame(session.frame);
-      running = false;
-      toggle.textContent = 'Replay';
-      complete();
-    }
+    get('skip').onclick = end;
+    get('film-label').textContent = puzzle.opponent + ' · TRY ' + (attempt+1);
+    title.textContent = 'Your three plays';
+    get('play-name').textContent = 'Loading the field…';
+    get('phase').textContent = '';
+    get('commentary').textContent = 'Watch the white jerseys. Follow the gold line to the ball.';
+    get('field').hidden = true;
+    pause.disabled = next.disabled = true;
+    pause.textContent = 'Pause';
+    next.textContent = 'Next play →';
+    pause.hidden = reduced.matches;
     function paint(step) {
-      if (step === currentStep) return;
-      currentStep = step;
-      figures.forEach((figure, look) => {
-        const clip = clips[slot][look];
-        draw(contexts[look], data, clip, step);
-        figure.querySelector('span').textContent = step === 40
-          ? '+' + outcomes[look].gains[slot] + ' yd' : clip[step].phase;
-      });
+      if (step === drawn) return;
+      drawn = step;
+      const look = Math.floor(turn/3), i = turn%3;
+      const clip = clips[turn], call = calls[i], gain = outcomes[look].gains[i];
+      draw(ctx, loaded, clip, step);
+      const earned = step === 40;
+      const phase = clip[step].phase;
+      get('phase').textContent = earned ? '+' + gain + ' yd' : phase;
+      if (!earned) return;
+      const total = outcomes[look].gains.slice(0,i+1).reduce((a,b) => a+b,0);
+      updateScore(panels[look], total, i === 2);
+      const bonus = Number((gain - call.baseline[look]).toFixed(1));
+      const line = get('commentary');
+      line.classList.toggle('bonus', bonus > 0);
+      line.textContent = bonus > 0
+        ? (call.name === 'Y Cross' ? 'Defense stretched!' : 'Good setup!') + ' ' + call.name + ' gained ' + gain + ' yd, including a ' + bonus + '-yard bonus.'
+        : call.name + ' gained ' + gain + ' yards. ' + (i === 2 && look === 0 ? 'Same plays, next defense.' : panels[look].lastChild.textContent + '.');
+      if (!reduced.matches) window.puzzlePresentation?.impact(phase.startsWith('CATCH') ? 'CATCH' : 'RUN');
     }
     function tick(now) {
-      if (active !== session || !running) return;
-      if (document.hidden) return;
-      startTime ??= now;
-      const elapsed = now - startTime;
-      const step = Math.max(0, Math.min(40, Math.floor((elapsed - 150) / 40)));
-      if (step === 40 && currentStep < 40) window.puzzlePresentation?.impact(clips[slot][0][40].phase);
-      paint(step);
-      if (elapsed >= 2180) {
-        if (!single && slot < calls.length - 1) play(slot + 1, false);
-        else {
-          finish();
-          // Don't pull the player back if they've already scrolled to the results.
-          const top = panel.getBoundingClientRect().top;
-          if (!single && top > 0 && top < 120 && document.activeElement === toggle) revealScores();
-        }
-      } else session.frame = requestAnimationFrame(tick);
+      if (active !== session || paused || document.hidden || reduced.matches) return;
+      if (last !== undefined) elapsed += Math.max(0,now-last);
+      last = now;
+      paint(Math.min(40,Math.max(0,Math.floor((elapsed - 120)/30))));
+      if (elapsed >= (get('commentary').classList.contains('bonus') ? 2570 : 2000)) advance();
+      else session.frame = requestAnimationFrame(tick);
     }
-    function play(index, justOne) {
+    function start() {
       cancelAnimationFrame(session.frame);
-      slot = index;
-      single = justOne;
-      startTime = pausedAt = null;
-      currentStep = -1;
-      title.textContent = (index + 1) + '/3 · ' + calls[index].name;
-      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === slot)));
-      running = !reduced.matches;
-      toggle.textContent = running ? 'Skip' : 'Results';
-      if (!running) {
-        paint(40);
-        complete();
-        return;
-      }
+      last = drawn = undefined;
+      elapsed = 0;
+      const look = Math.floor(turn/3), i = turn%3;
+      panels.forEach((panel,j) => panel.classList.toggle('active',look === j));
+      title.textContent = 'Against ' + puzzle.looks[look].name;
+      get('play-name').textContent = (i+1) + '/3 · ' + calls[i].name;
+      get('commentary').classList.remove('bonus');
+      get('commentary').textContent = turn === 0 ? 'Your team wears white. Follow the gold line.' :
+        turn === 3 ? 'Now run the same three plays against ' + puzzle.looks[1].name + '.' : calls[i].read;
+      next.textContent = turn === 5 ? 'Results →' : turn === 2 ? 'Next defense →' : 'Next play →';
+      if (reduced.matches || paused) { paint(40); return; }
       window.puzzlePresentation?.snap();
       paint(0);
       session.frame = requestAnimationFrame(tick);
     }
-    const buttons = calls.map((card, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = card.name;
-      button.disabled = true;
-      button.addEventListener('click', () => play(index, true));
-      panel.querySelector('.film-calls').append(button);
-      return button;
-    });
-    toggle.addEventListener('click', () => {
-      if (!data) { complete(); stop(); revealScores(); }
-      else if (!running && !reduced.matches) play(0, false);
-      else { paint(40); finish(); if (reduced.matches) toggle.textContent = 'Results'; revealScores(); }
-    });
-    session.visibility = () => {
-      if (!running) return;
+    function advance() {
+      if (drawn !== 40) paint(40);
+      if (++turn === 6) end();
+      else start();
+    }
+    function resumeClock() {
       cancelAnimationFrame(session.frame);
-      if (document.hidden) pausedAt = performance.now();
-      else {
-        if (startTime != null && pausedAt != null) startTime += performance.now() - pausedAt;
-        pausedAt = null;
-        session.frame = requestAnimationFrame(tick);
-      }
-    };
+      last = undefined;
+      if (!paused && !document.hidden && !reduced.matches) session.frame = requestAnimationFrame(tick);
+    }
+    session.visibility = () => { if (clips) resumeClock(); };
     session.motion = () => {
-      if (!data) return;
-      if (reduced.matches) play(slot, true);
-      else toggle.textContent = 'Replay';
+      pause.hidden = reduced.matches;
+      if (clips && reduced.matches) { cancelAnimationFrame(session.frame); paint(40); }
+      else if (clips) resumeClock();
     };
-    title.textContent = 'Loading plays…';
-    toggle.focus({ preventScroll: true });
-    panel.scrollIntoView({ block: 'start' });
-    load().then(loaded => {
-      if (active !== session) return;
-      clips = calls.map((card, i) => puzzle.looks.map((look, j) =>
-        loaded?.[0]?.clips?.[[look.id, card.id, outcomes[j].gains[i]].join('/')]));
-      if (contexts.some(ctx => !ctx) || clips.flat().some(clip => clip?.length !== 41)) {
-        complete();
-        stop();
-        watch.textContent = 'Retry replay';
-        revealScores();
-        return;
-      }
-      data = loaded;
-      buttons.forEach(b => { b.disabled = false; });
-      play(0, false);
+    next.onclick = advance;
+    pause.onclick = () => {
+      paused = !paused;
+      pause.textContent = paused ? 'Resume' : 'Pause';
+      if (!paused && drawn === 40) elapsed = 1320;
+      resumeClock();
+    };
+    session.timeout = setTimeout(end, 6000);
+    load(puzzle.system).then(data => {
+      if (session !== active) return;
+      clearTimeout(session.timeout);
+      loaded = data;
+      clips = puzzle.looks.flatMap((look,j) => calls.map((call,i) =>
+        data?.[0]?.clips?.[[puzzle.system,look.id,call.id,outcomes[j].gains[i]].join('/')]));
+      if (!ctx || clips.some(clip => clip?.length !== 41)) return end();
+      get('field').hidden = false;
+      pause.disabled = next.disabled = false;
+      start();
     });
   }
   document.addEventListener('visibilitychange', () => active?.visibility());
   reduced.addEventListener('change', () => active?.motion());
-  window.puzzleFilm = { show, stop };
+  window.puzzleFilm = { show, stop, preload: load };
 })();

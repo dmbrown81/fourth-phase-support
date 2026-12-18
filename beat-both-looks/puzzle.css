@@ -1,31 +1,17 @@
 .puzzle-rules { margin: 0; padding: .8rem .9rem .5rem; line-height: 1.44; }
 .puzzle-rules strong { color: var(--gold); }
-.looks, .look-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
 .looks { padding: .2rem .8rem .8rem; }
 .look { border: 1px solid var(--line); padding: .52rem .63rem; background: var(--surface); }
 .look strong { display: block; font: 1.38rem Jersey, sans-serif; }
 .look p { margin: .22rem 0 0; color: var(--muted); font-size: .87rem; line-height: 1.35; }
 .slot[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: -2px; }
-.order-tip { margin: -.18rem 0 .68rem; color: var(--muted); font-size: .87rem; }
-.attempts { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
-.attempt { border: 1px solid var(--line); background: #181e16; padding: .7rem .8rem; }
-.attempt h3 { margin: 0; color: var(--ink); font-size: .96rem; }
-.attempt-order { margin: .26rem 0 .55rem; color: var(--muted); line-height: 1.4; font-size: .88rem; }
-.look-score { border-left: 2px solid #dfb572; padding-left: .55rem; line-height: 1.33; }
-.look-score[data-cleared="true"] { border-color: var(--green); }
-.look-score strong, .look-score span { display: block; }
-.look-score strong { color: var(--ink); font-size: .87rem; }
-.look-score span, .attempt-feedback { color: var(--muted); font-size: .88rem; }
-.attempt-feedback { margin: .58rem 0 0; line-height: 1.4; }
-#finish p { color: var(--muted); line-height: 1.4; margin: .45rem 0 .7rem; }
-#finish label { display: block; margin-bottom: .34rem; font-size: .9rem; }
 #share-result {
   display: block; width: 100%; resize: vertical; min-height: 92px; margin-bottom: .55rem;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   font: .9rem/1.45 system-ui, sans-serif; padding: .6rem;
 }
 #share-result:focus-visible { outline: 2px solid var(--gold); }
-.puzzle-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
 #copy-status:empty { display: none; }
 @media (max-width: 390px) {
   .puzzle-rules { padding: .65rem .58rem .4rem; }
@@ -51,10 +37,10 @@
 }
 .matchup { text-shadow: 0 2px 4px #02101f; }
 .target { background: #061529e8; border-color: #b49454; }
-.slot, .attempt { background: #0f1e30; }
+.slot { background: #0f1e30; }
 .slot.filled, .card[aria-pressed="true"] { background: #2c2b26; border-color: var(--gold); }
 .card { border-top-color: #73c4a5; }
-.card[data-type*="pass"] { border-top-color: #8dbfe7; }
+.card[data-type*="pass"], .card[data-type="Play action"] { border-top-color: #8dbfe7; }
 .primary:disabled { color: #a6bacb; background: #1e3145; border-color: var(--line); }
 /* Keep mute within reach while the player is down at the cards or results. */
 html { scroll-padding-top: 70px; }
@@ -87,11 +73,8 @@ html { scroll-padding-top: 70px; }
   display: block; width: 100%; height: clamp(106px, 23vw, 176px); margin-bottom: .9rem;
   object-fit: cover; object-position: 21% bottom; image-rendering: pixelated;
 }
-.highlight { float: right; width: 54px; height: 46px; object-fit: contain; image-rendering: pixelated; }
-.look-results { clear: both; }
 @media (prefers-reduced-motion: no-preference) {
-  .highlight { animation: catch .36s ease-out; }
-  @keyframes catch { from { opacity: 0; transform: translate(-14px, 5px); } }
+
   .card:not(:disabled):active { transform: translateY(2px); }
 }
 @media (max-width: 560px) {
@@ -111,28 +94,110 @@ html { scroll-padding-top: 70px; }
   .matchup img { display: none; }
 }
 
-/* Film Room • the same call against both looks, on one playback clock. */
-.watch { margin-top: .6rem; min-height: 44px; font-size: .88rem; color: var(--gold); }
-.film { clear: both; margin: .65rem 0 .85rem; }
-.film-bar, .film figcaption { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
-.film-bar { margin-bottom: .42rem; }
-.film-call { font: clamp(1.35rem, 6.3vw, 2rem)/1 Jersey, sans-serif; color: var(--gold); }
-.film-toggle { padding-inline: .85rem; min-height: 44px; font-size: .88rem; }
-.fields, .film-calls { display: grid; gap: .48rem; }
-.fields { grid-template-columns: 1fr 1fr; }
-.film figure { margin: 0; min-width: 0; background: var(--surface); border: 1px solid var(--line); }
-.film figcaption { padding: .32rem .55rem; font-size: .91rem; }
-.film figcaption span { color: var(--gold); font-size: .8rem; font-weight: 800; letter-spacing: .04em; }
-.film canvas { display: block; width: 100%; height: auto; background: #164c32; }
-.film-calls { margin-top: .5rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
-.film-calls button {
-  min-height: 44px; background: var(--surface); color: var(--muted);
-  font: 1.22rem/.96 Jersey, sans-serif; border: 1px solid var(--line); padding: .25rem;
+/* One decision at a time. Planning, film and results share the same header. */
+main { min-height: 50vh; }
+.stadium { min-height: clamp(152px, 27vw, 232px); }
+.stadium::after { background: linear-gradient(180deg, #031126f2, #031126a8 33%, transparent 70%); }
+#match-label { letter-spacing: .085em; }
+.target { min-width: 84px; }
+.puzzle-rules { font-size: .97rem; }
+.look strong { font-size: 1.45rem; }
+.look, .card { background: linear-gradient(165deg, #192e45, #102136); }
+.look p, .card-read { color: #c9d6e4; }
+.card { min-height: 120px; gap: .33rem; }
+.card-type { padding-right: .9rem; color: var(--green); }
+.card:not([data-type="Run"]) .card-type { color: #a7d2fa; }
+.card[aria-pressed=true] { background: #272b2a; border-color: var(--gold); }
+.card[aria-pressed=true] .card-type { color: var(--gold); }
+.card-name { font-size: 1.6rem; }
+.card-order:not(:empty) { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; font-size: .83rem; background: var(--gold); color: var(--bg); }
+.card-read { line-height: 1.34; }
+.slot { background: #0c1a2b; }
+.slot[aria-pressed=true] { background: #3a311f; }
+#progress { font-weight: 650; color: var(--gold); }
+#order-tip, #edit-help { font-size: .91rem; line-height: 1.35; margin: 0 0 .65rem; color: var(--muted); }
+#order-tip.bonus, #commentary.bonus { color: var(--gold); font-weight: 650; }
+#edit-help { text-align: center; margin: .6rem 0 0; font-size: .84rem; }
+.quiet-action { min-height: 44px; padding: .4rem 0; border: 0; background: transparent; color: var(--gold); text-decoration: underline; text-underline-offset: 4px; font-size: .9rem; }
+#mode-actions { margin-top: .65rem; border-top: 1px solid var(--line); }
+#film, #report { max-width: 44rem; margin: 0 auto; padding: .9rem 0; }
+#film .section-line { align-items: center; margin-bottom: .6rem; }
+#film-title, #outcome { font-size: clamp(2rem,5vw,3rem); }
+#film-label, #result-label { font-size: .76rem; margin-bottom: .45rem; }
+#skip { flex: none; }
+#celebration { margin-bottom: 1.1rem; }
+#highlight { float: right; width: clamp(52px,12vw,80px); height: 53px; object-fit: contain; image-rendering: pixelated; }
+#final-scores { clear: both; }
+#report .eyebrow { line-height: 1.35; }
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+.scoreboards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; margin: .9rem 0; }
+.score { border: 1px solid var(--line); background: var(--surface); padding: .55rem .8rem; display: grid; gap: .2rem; }
+.score strong { font-size: .92rem; }
+.score.active { border-color: var(--gold); background: #1b2d3e; }
+.score.active strong { color: var(--gold); }
+.tally { font: 2rem/1 Jersey, sans-serif; }
+.balance { color: var(--muted); font-weight: 650; font-size: .85rem; }
+.clear .balance { color: var(--green); }
+.meter { display: block; height: 5px; background: #091524; margin: .18rem 0; }
+.meter i { display: block; height: 100%; background: var(--gold); transition: width .32s ease-out; }
+.clear .meter i { background: var(--green); }
+.field-frame { background: var(--surface); border: 1px solid var(--line); }
+.broadcast { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding: .65rem .75rem; }
+#play-name { font: 1.6rem/.95 Jersey, sans-serif; }
+#phase { font-weight: 800; color: var(--gold); letter-spacing: .04em; font-size: .84rem; }
+#field { display: block; width: 100%; image-rendering: pixelated; }
+#commentary { font-size: 1rem; padding: .78rem; margin: 0; min-height: 4.3rem; line-height: 1.35; }
+.film-actions, .result-controls, .puzzle-actions { display: flex; gap: .55rem; margin-top: .75rem; }
+.film-actions > *, .puzzle-actions > * { flex: 1; }
+#advance { color: var(--gold); }
+.coach { background: #14263a; border-left: 3px solid var(--gold); padding: .8rem .95rem; font-size: 1rem; margin: 0; line-height: 1.44; }
+.result-controls .secondary { flex: none; }
+#report details { border: 1px solid var(--line); margin-top: .8rem; background: #0d1c2c; }
+summary { min-height: 46px; padding: .78rem; color: var(--ink); font-weight: bold; cursor: pointer; }
+summary::marker { color: var(--gold); }
+#solution p { margin: 0; padding: 0 .8rem .9rem; color: var(--green); }
+table { width: 100%; font-size: .92rem; text-align: right; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .55rem .75rem; border-top: 1px solid var(--line); }
+thead th { color: var(--muted); font-size: .81rem; }
+th:first-child { text-align: left; }
+td small { color: var(--gold); white-space: nowrap; }
+.watch { margin: .35rem .7rem .72rem; min-height: 44px; font-size: .87rem; }
+#share-result { margin-top: .75rem; }
+#copy-status { color: var(--green); }
+.store h2 { font-size: 1.7rem; }
+@media (max-width: 685px) {
+  .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .card { min-height: 101px; padding: .54rem; gap: .26rem; }
+  .card-name { font-size: 1.45rem; }
+  .card-read { font-size: .83rem; }
+  .look p { font-size: .84rem; }
+  .card-order:not(:empty) { top: .33rem; right: .35rem; width: 1.12rem; height: 1.12rem; }
+  .slot { padding: .38rem; }
+  .target { min-width: 0; }
+  .score { padding: .56rem; }
+  .score strong { font-size: .84rem; }
+  .tally { font-size: 1.65rem; }
+  .controls { padding-top: .85rem; }
+  .scoreboards { margin: .7rem 0; }
+  .result-controls, .puzzle-actions { flex-wrap: wrap; }
+  .result-controls > * { width: 100%; }
+  .secondary { font-size: .9rem; padding-inline: .6rem; }
+  th,td { padding: .52rem .4rem; }
+  td small { display: block; }
+  #film-title { font-size: 1.8rem; }
+  #phase { font-size: .75rem; }
+  #commentary { font-size: .93rem; }
 }
-.film-calls button[aria-pressed=true] { color: var(--gold); border-color: var(--gold); }
-@media (max-width: 665px) {
-  .fields { grid-template-columns: 1fr; }
-  .film figure { width: min(100%, 47svh); margin-inline: auto; }
-  .film-calls button { font-size: 1.08rem; }
-  .film { margin-inline: -.35rem; }
+@media (max-width: 425px) {
+  .puzzle-rules { font-size: .9rem; }
+  .look strong { font-size: 1.25rem; }
+  .target span { font-size: .55rem; }
+  .masthead { min-height: 50px; }
+  #match-label { font-size: .58rem; letter-spacing: .045em; }
+  .card-type { font-size: .73rem; }
+  .card-name { font-size: 1.34rem; }
+  .slots, .cards { margin-bottom: .55rem; }
+  .slot-text { font-size: .79rem; }
+  #order-tip { font-size: .85rem; }
+  .store { margin-top: .8rem; }
 }

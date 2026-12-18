@@ -16,11 +16,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/ceiling.png">
   <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="puzzle.css?v=film1">
-  <script src="board.js" defer></script>
-  <script src="presentation.js?v=film1" defer></script>
-  <script src="replay.js?v=film1" defer></script>
-  <script src="puzzle.js?v=film1" defer></script>
+  <link rel="stylesheet" href="puzzle.css?v=coach1">
+  <script src="board.js?v=coach1" defer></script>
+  <script src="presentation.js?v=coach1" defer></script>
+  <script src="replay.js?v=coach1" defer></script>
+  <script src="puzzle.js?v=coach1" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -63,59 +63,71 @@
     <button id="listen" type="button" class="primary">Turn sound on</button>
     <p id="audio-status" role="status"></p>
   </dialog>
-  <template id="film-template">
-    <div class="film">
-      <div class="film-bar">
-        <span class="film-call" role="status"></span>
-        <button class="film-toggle secondary" type="button">Skip</button>
-      </div>
-      <div class="fields">
-        <figure><figcaption><strong></strong><span></span></figcaption><canvas width="640" height="300" aria-hidden="true"></canvas></figure>
-        <figure><figcaption><strong></strong><span></span></figcaption><canvas width="640" height="300" aria-hidden="true"></canvas></figure>
-      </div>
-      <div class="film-calls" role="group" aria-label="Review a single play"></div>
-    </div>
-  </template>
   <main>
-    <section class="arena" aria-labelledby="challenge-title">
-      <div class="stadium">
-        <canvas id="lineup" width="896" height="416" aria-hidden="true"></canvas>
-        <div class="matchup">
-          <img src="assets/ceiling.png" alt="">
-          <div><p class="eyebrow">THE CEILING · FREE PUZZLE</p><h1 id="challenge-title">Beat Both Looks</h1></div>
+    <section id="planning" aria-labelledby="challenge-title">
+      <div class="arena">
+        <div class="stadium">
+          <canvas id="lineup" width="896" height="416" aria-hidden="true"></canvas>
+          <div class="matchup">
+            <img id="crest" src="assets/ceiling.png" alt="">
+            <div><p class="eyebrow" id="match-label">FIRST PUZZLE</p><h1 id="challenge-title" tabindex="-1">Beat Both Looks</h1></div>
+          </div>
+          <div class="target"><span>YARDS EACH</span><strong id="target">38</strong></div>
         </div>
-        <div class="target"><span>POINTS PER LOOK</span><strong id="target">38</strong></div>
+        <p class="puzzle-rules">You’re the offensive coordinator. Gain <strong id="goal">38 yards against each defense</strong> with the same 3 plays.</p>
+        <div id="looks" class="looks" aria-label="Defensive looks"></div>
       </div>
-      <p class="puzzle-rules">Pick and order three plays. The same order faces both defenses. Score <strong>at least 38 against each</strong> in three tries.</p>
-      <div id="looks" class="looks" aria-label="Defensive looks"></div>
+      <section id="call-panel" class="controls" aria-labelledby="play-title">
+        <div class="section-line"><h2 id="play-title">Set your order</h2><span id="progress" role="status"></span></div>
+        <div class="slots" id="slots" aria-label="Play order"></div>
+        <div class="cards" id="cards" aria-label="Available plays"></div>
+        <p id="order-tip" role="status"></p>
+        <button class="primary" id="snap" type="button" disabled>Run plays</button>
+        <p id="edit-help" hidden>Tap two slots to swap them. Tap a chosen card to remove it.</p>
+        <button id="back-result" class="quiet-action" type="button" hidden>Review last try</button>
+        <noscript><p>Enable JavaScript to play Beat Both Looks.</p></noscript>
+      </section>
     </section>
 
-    <section id="call-panel" class="controls" aria-labelledby="play-title">
-      <div class="section-line"><h2 id="play-title">Set your order</h2><span id="progress" role="status"></span></div>
-      <div class="slots" id="slots" aria-label="Play order"></div>
-      <div class="cards" id="cards" aria-label="Available plays"></div>
-      <p id="order-tip" class="order-tip" hidden>Tap two filled slots to swap them. Tap a selected card to remove it.</p>
-      <button class="primary" id="snap" type="button" disabled>Test this order</button>
-      <noscript><p>Enable JavaScript to play Beat Both Looks.</p></noscript>
+    <section id="film" aria-labelledby="film-title" hidden>
+      <div class="eyebrow" id="film-label"></div>
+      <div class="section-line">
+        <h2 id="film-title" tabindex="-1">On the field</h2>
+        <button type="button" class="quiet-action" id="skip">Skip to results</button>
+      </div>
+      <div class="scoreboards" id="live-scores" aria-label="Yards gained against each defense"></div>
+      <div class="field-frame">
+        <div class="broadcast"><strong id="play-name"></strong><span id="phase"></span></div>
+        <canvas id="field" width="640" height="300" aria-hidden="true"></canvas>
+        <p id="commentary" role="status"></p>
+      </div>
+      <div class="film-actions">
+        <button id="pause" class="secondary" type="button">Pause</button>
+        <button id="advance" class="secondary" type="button">Next play →</button>
+      </div>
     </section>
 
-    <section id="attempts-panel" class="controls" aria-labelledby="attempt-title" hidden>
-      <div class="section-line"><h2 id="attempt-title" tabindex="-1">Your attempts</h2><span id="tries-left"></span></div>
-      <ol id="attempts" class="attempts"></ol>
-      <button type="button" class="secondary" id="edit-order" hidden>Edit your order</button>
-    </section>
-
-    <section id="finish" class="controls" aria-labelledby="outcome" hidden>
+    <section id="report" aria-labelledby="outcome" hidden>
       <canvas id="celebration" width="844" height="241" aria-hidden="true" hidden></canvas>
+      <img id="highlight" alt="" hidden>
+      <div class="eyebrow" id="result-label"></div>
       <h2 id="outcome" tabindex="-1"></h2>
-      <p id="finish-detail"></p>
-      <label for="share-result">Spoiler-free result</label>
-      <textarea id="share-result" readonly rows="6"></textarea>
-      <div class="puzzle-actions">
-        <button type="button" class="primary" id="copy">Copy result</button>
-        <button type="button" class="secondary" id="reset">Play again</button>
+      <div class="scoreboards" id="final-scores"></div>
+      <p class="coach" id="coach"></p>
+      <div class="result-controls">
+        <button type="button" class="primary" id="edit-order">Change my plays</button>
+        <button type="button" class="primary" id="another">Play another puzzle</button>
+        <button type="button" class="secondary" id="daily">Daily challenge</button>
       </div>
-      <p id="copy-status" role="status"></p>
+      <div id="attempts"></div>
+      <details id="solution" hidden><summary>See a winning order</summary><p></p></details>
+      <div id="finish" hidden>
+        <div class="puzzle-actions">
+          <button type="button" class="secondary" id="copy">Copy result</button>
+          <button type="button" class="secondary" id="reset">Try this puzzle again</button>
+        </div>
+        <textarea id="share-result" aria-label="Spoiler-free result" readonly rows="5" hidden></textarea>
+        <p id="copy-status" role="status"></p>
       <div class="store">
         <div><h2>Full Fourth Phase game</h2><p>Build your playbook and coach full seasons on iPhone and Android.</p></div>
         <div class="store-links">
@@ -123,7 +135,11 @@
           <a id="store-android" href="https://play.google.com/store/apps/details?id=com.dominicbrown.fourthphase&amp;referrer=utm_source%3Dbeat-both-looks%26utm_campaign%3Dbeat-both-looks">Android</a>
         </div>
       </div>
+      </div>
     </section>
+    <div id="mode-actions" hidden>
+      <button type="button" class="quiet-action" id="switch-mode">Daily challenge</button>
+    </div>
   </main>
   <footer>CNRB STUDIOS</footer>
 </body>

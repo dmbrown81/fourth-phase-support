@@ -44,7 +44,11 @@
   const musicLevel = get('music-level'), fxLevel = get('effects-level');
   const controls = [track, crowd, musicLevel, fxLevel];
   const key = 'fourth-phase:beat-both-looks:mix';
+  const muteKey = 'fourth-phase:beat-both-looks:muted';
+  // Permission to play is separate from playback. A fresh page always starts silent.
+  let muted = false;
   try {
+    muted = localStorage.getItem(muteKey) === 'true';
     const saved = JSON.parse(localStorage.getItem(key));
     for (const control of controls) {
       if (typeof saved?.[control.id] !== 'string') continue;
@@ -57,10 +61,13 @@
   const layers = new Map();
   const clips = new Map();
   function reflect() {
-    sound.setAttribute('aria-pressed', String(enabled));
-    get('sound-state').textContent = enabled ? 'Sound on' : 'Sound off';
-    get('listen').textContent = enabled ? 'Mute sound' : 'Turn sound on';
+    sound.setAttribute('aria-pressed', String(!muted));
+    get('sound-state').textContent = muted ? 'Sound off' : 'Sound on';
+    sound.title = muted ? 'Turn sound on' : 'Mute sound';
+    get('listen').textContent = enabled ? 'Mute sound' : muted ? 'Turn sound on' : 'Play now';
+    get('audio-status').textContent = !muted && !enabled ? 'Sound starts with your first play.' : '';
   }
+  reflect();
   function volume() {
     if (!context) return;
     musicBus.gain.setTargetAtTime(musicLevel.valueAsNumber / 100, context.currentTime, .025);
@@ -72,7 +79,7 @@
     return context.decodeAudioData(await response.arrayBuffer());
   }
   // Keep only the active music and stadium buffers. Ignore late loads after a quick change.
-  async function layer(select, bus, level) {
+  async function layer(select, bus, level, fade) {
     const old = layers.get(select);
     if (old?.id === select.value) return;
     if (old?.source) {
@@ -91,7 +98,7 @@
       next.gain = context.createGain();
       next.gain.gain.value = 0;
       next.source.connect(next.gain).connect(bus);
-      next.gain.gain.setTargetAtTime(level, context.currentTime, .06);
+      next.gain.gain.setTargetAtTime(level, context.currentTime, fade);
       next.source.start();
     } catch {
       if (layers.get(select) !== next) return;
@@ -123,11 +130,13 @@
     reflect();
   }
   function unavailable() {
+    // A browser restriction is not a permanent preference. Allow a manual retry.
+    muted = true;
     mute();
     get('sound-state').textContent = 'No audio';
     get('audio-status').textContent = 'Audio is unavailable in this browser. You can still play.';
   }
-  function play() {
+  function play(firstPlay = false) {
     try {
       if (!context) {
         context = new AudioContext();
@@ -138,23 +147,28 @@
       }
       enabled = true;
       reflect();
-      get('audio-status').textContent = '';
       context.resume().catch(unavailable);
       volume();
-      layer(track, musicBus, .78);
-      layer(crowd, fxBus, .38);
+      const fade = firstPlay ? .35 : .06;
+      layer(track, musicBus, .78, fade);
+      layer(crowd, fxBus, .38, fade);
     } catch { unavailable(); }
   }
-  for (const button of [sound, get('listen')]) {
-    button.addEventListener('click', () => enabled ? mute() : play());
+  function setMuted(value) {
+    muted = value;
+    try { localStorage.setItem(muteKey, String(muted)); } catch { /* Session only. */ }
+    if (muted) mute();
+    else play();
   }
+  sound.addEventListener('click', () => setMuted(!muted));
+  get('listen').addEventListener('click', () => setMuted(enabled));
   get('tune').addEventListener('click', () => radio.showModal());
   for (const control of controls) {
     control.addEventListener('change', () => {
       try {
         localStorage.setItem(key, JSON.stringify(Object.fromEntries(controls.map(c => [c.id, c.value]))));
       } catch { /* Storage is optional. */ }
-      if (enabled || (control.options && control.value)) play();
+      if (!muted && (enabled || (control.options && control.value))) play();
     });
   }
   for (const slider of [musicLevel, fxLevel]) slider.addEventListener('input', volume);
@@ -167,9 +181,16 @@
       context.suspend().catch(() => {});
     } else context.resume().catch(unavailable);
   });
+  // Use the actual card gesture for Web Audio. A returning player can also
+  // submit a rearranged saved hand without selecting a new card.
+  function startWithPlay(event) {
+    if (event.isTrusted && !muted && !enabled && !document.hidden) play(true);
+  }
+  get('snap').addEventListener('click', startWithPlay);
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.disabled || radio.contains(button)) return;
+    if (button.matches('.card[aria-pressed="true"]')) startWithPlay(event);
     if (button.matches('.card, .slot, #edit-order, #reset, #copy')) {
       clearTimeout(resultTimer);
       cue(button.matches('.card') ? 'select' : button.id === 'reset' ? 'redraw' : 'navigate');

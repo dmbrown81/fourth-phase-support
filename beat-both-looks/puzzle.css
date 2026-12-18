@@ -56,6 +56,9 @@
 .card { border-top-color: #73c4a5; }
 .card[data-type*="pass"] { border-top-color: #8dbfe7; }
 .primary:disabled { color: #a6bacb; background: #1e3145; border-color: var(--line); }
+/* Keep mute within reach while the player is down at the cards or results. */
+html { scroll-padding-top: 70px; }
+.masthead { position: sticky; top: 0; z-index: 1; background: var(--bg); }
 .audio-controls, .audio-controls button { display: flex; align-items: center; }
 .audio-controls button {
   gap: .38rem; background: transparent; color: var(--muted); border: 0;

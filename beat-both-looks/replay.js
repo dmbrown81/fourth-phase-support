@@ -13,7 +13,7 @@
   function load(system) {
     if (!assets.has(system)) {
       const bundle = Promise.all([
-        fetch('assets/film-' + system + '.json').then(response => {
+        fetch('assets/film-' + system + '.json?v=film2').then(response => {
           if (!response.ok) throw new Error('Film unavailable');
           return response.json();
         }),
@@ -36,11 +36,12 @@
     ctx.fillStyle = '#031b2142';
     ctx.fillRect(0, 0, 640, 300);
     ctx.fillStyle = '#ffe18c';
-    ctx.fillRect(0, 188, 640, 3);
+    const los = film.los ?? 189;
+    ctx.fillRect(0, los - 1, 640, 3);
     ctx.fillStyle = '#fff8e6';
     ctx.font = '20px Jersey, sans-serif';
-    ctx.fillText('LOS', 9, 181);
-    const [bx, by, flight] = ball;
+    ctx.fillText('LOS', 9, los - 8);
+    const [bx, by, flight, spin = 0, loft = 1] = ball;
     // Show the receiver's actual route separately from the flight of the pass.
     const receiver = clip[40].players.findIndex(player => player[3] > 0);
     if (clip[40].phase.startsWith('CATCH') && receiver >= 0) {
@@ -68,22 +69,26 @@
     ctx.lineWidth = 3.5;
     ctx.stroke();
     const size = Math.round(film.size);
-    for (const [x, y, sprite, grip] of lineup) {
+    for (const [x, y, sprite, grip, angle = 0, height = 100] of lineup) {
       oval(ctx, x + 2, y + 7, 11, 5, '#0417219e');
       if (sprite >= 104) {
         ctx.fillStyle = '#ed5b30';
         ctx.fillRect(x - 9, y + 6, 18, 5);
       } else oval(ctx, x, y + 8, 9, 3, '#fff4ce');
       if (grip) oval(ctx, x, y + 8, 15, 7, 'rgba(255,199,50,' + grip / 100 + ')');
+      ctx.save();
+      ctx.translate(x, y);
+      if (angle) ctx.rotate(angle);
       ctx.drawImage(players, (sprite % 8) * 32, Math.floor(sprite / 8) * 32, 32, 32,
-        x - size / 2, y - size / 2, size, size);
+        -size / 2, -size * height / 200, size, size * height / 100);
+      ctx.restore();
     }
-    const lift = Math.sin(Math.PI * flight / 100);
+    const lift = Math.sin(Math.PI * flight / 100) * loft;
     const r = 8 + lift * 3;
     oval(ctx, bx, by + 6 + lift * 10, 8, 4, '#001a2099');
     ctx.save();
     ctx.translate(bx, by);
-    ctx.rotate(-.48);
+    ctx.rotate(-.48 + spin);
     oval(ctx, 0, 0, r + 4, r * .63 + 4, '#091421');
     oval(ctx, 0, 0, r + 2, r * .63 + 2, '#ffdf79');
     oval(ctx, 0, 0, r, r * .63, '#9b3d14');
@@ -98,6 +103,11 @@
     cancelAnimationFrame(active.frame);
     clearTimeout(active.timeout);
     active = null;
+  }
+  function getClip(data, puzzle, key, look, slot) {
+    const result = puzzle.results[key][look];
+    const path = [puzzle.system,puzzle.looks[look].id,key.split(',')[slot],result.gains[slot]].join('/');
+    return data?.[0]?.clips?.[path + (result.variants?.[slot] ?? '')];
   }
   function show(puzzle, key, attempt, updateScore, onEnd) {
     stop();
@@ -133,17 +143,30 @@
       draw(ctx, loaded, clip, step);
       const earned = step === 40;
       const phase = clip[step].phase;
-      get('phase').textContent = earned ? '+' + gain + ' yd' : phase;
+      const event = outcomes[look].events?.[i];
+      get('phase').textContent = earned ? yardLabel(gain) : phase;
+      get('phase').classList.toggle('stopped', earned && gain <= 0);
       if (!earned) return;
       const total = outcomes[look].gains.slice(0,i+1).reduce((a,b) => a+b,0);
       updateScore(panels[look], total, i === 2);
       const bonus = Number((gain - call.baseline[look]).toFixed(1));
       const line = get('commentary');
-      line.classList.toggle('bonus', bonus > 0);
-      line.textContent = bonus > 0
-        ? (call.name === 'Y Cross' ? 'Defense stretched!' : 'Good setup!') + ' ' + call.name + ' gained ' + gain + ' yd, including a ' + bonus + '-yard bonus.'
-        : call.name + ' gained ' + gain + ' yards. ' + (i === 2 && look === 0 ? 'Same plays, next defense.' : panels[look].lastChild.textContent + '.');
-      if (!reduced.matches) window.puzzlePresentation?.impact(phase.startsWith('CATCH') ? 'CATCH' : 'RUN');
+      const linked = bonus > 0 && call.baseline[look] > 0;
+      line.classList.toggle('bonus', linked);
+      const finish = {
+        STUFF: 'Stopped at the line. No gain.',
+        INCOMPLETE: 'The defense broke up the pass. No gain.',
+        SACK: 'The rush got home. The sack cost ' + -gain + ' yards.',
+        TACKLE_FOR_LOSS: 'They read the repeat. ' + call.name + ' lost ' + -gain + ' yards.',
+        CONTESTED_CATCH: 'Contested catch for ' + gain + ' yards.',
+        WRAP: 'Wrapped up after ' + gain + ' yards.',
+      }[event];
+      const detail = linked ? ' That includes a ' + bonus + '-yard bonus.'
+        : i === 2 && look === 0 ? ' Same plays, next defense.' : '';
+      line.textContent = (finish || call.name + ' gained ' + gain + ' yards.') + detail;
+      if (!reduced.matches && event !== 'INCOMPLETE') {
+        window.puzzlePresentation?.impact(event === 'CONTESTED_CATCH' || phase.startsWith('CATCH') ? 'CATCH' : 'RUN');
+      }
     }
     function tick(now) {
       if (active !== session || paused || document.hidden || reduced.matches) return;
@@ -199,7 +222,7 @@
       clearTimeout(session.timeout);
       loaded = data;
       clips = puzzle.looks.flatMap((look,j) => calls.map((call,i) =>
-        data?.[0]?.clips?.[[puzzle.system,look.id,call.id,outcomes[j].gains[i]].join('/')]));
+        getClip(data, puzzle, key, j, i)));
       if (!ctx || clips.some(clip => clip?.length !== 41)) return end();
       get('field').hidden = false;
       pause.disabled = next.disabled = false;
@@ -208,5 +231,5 @@
   }
   document.addEventListener('visibilitychange', () => active?.visibility());
   reduced.addEventListener('change', () => active?.motion());
-  window.puzzleFilm = { show, stop, preload: load };
+  window.puzzleFilm = { show, stop, preload: load, getClip, draw };
 })();

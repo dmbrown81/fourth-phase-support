@@ -8,6 +8,9 @@ const source = search.get('source');
 const prefix = 'fourth-phase:private-puzzle:';
 const cache = new Map();
 const number = value => String(Number(value.toFixed(1)));
+const eventName = kind => ({ STUFF: 'Stuffed', INCOMPLETE: 'Incomplete', SACK: 'Sack',
+  TACKLE_FOR_LOSS: 'Tackled for loss', WRAP: 'Wrapped up', CONTESTED_CATCH: 'Contested catch' })[kind];
+const yardLabel = n => n === 0 ? 'No gain' : (n > 0 ? '+' : '−') + number(Math.abs(n)) + ' yd';
 const card = id => board.hand.find(c => c.id === id);
 const solved = key => board.results[key]?.every(look => look.cleared) ?? false;
 const finished = () => tested.length === maxTries || solved(tested.at(-1));
@@ -40,8 +43,8 @@ function button(text, className, handler) {
   return node;
 }
 function showScreen(name, focus) {
-  for (const section of ['planning', 'film', 'report']) byId(section).hidden = section !== name;
-  byId('mode-actions').hidden = name === 'film' || (!day && !read('unlocked', false));
+  for (const section of ['planning', 'film', 'report', 'comparison']) byId(section).hidden = section !== name;
+  byId('mode-actions').hidden = name === 'comparison' || name === 'film' || (!day && !read('unlocked', false));
   byId('switch-mode').textContent = day ? 'Return to practice' : 'Play today’s challenge';
   if (focus) {
     byId(focus).focus({ preventScroll: true });
@@ -71,7 +74,11 @@ function nextPuzzle() {
   const balanced = eligible.filter(p => bag.every(other =>
     bag.filter(b => b !== p && b.system === other.system).length <= Math.ceil((bag.length - 1) / 2)));
   const options = balanced.length ? balanced : eligible.length ? eligible : bag.filter(p => p !== board && p.id !== read('practice', null));
-  const next = options[Math.floor(Math.random() * options.length)] ?? pool.find(p => p.system !== board.system && p.id !== read('practice', null));
+  // After the guided pass combo, let new players see a run defense immediately.
+  // This still draws from the same without-replacement practice bag.
+  const second = board === puzzles[0] && !day && Array.isArray(saved) && !saved.length && options.find(p => p.id === 'heavy-traffic');
+  const next = second || options[Math.floor(Math.random() * options.length)] ||
+    pool.find(p => p.system !== board.system && p.id !== read('practice', null));
   save('remaining', bag.filter(p => p !== next).map(p => p.id));
   openPuzzle(next, '', true);
 }
@@ -79,7 +86,19 @@ function openPuzzle(puzzle, date = '', fresh = false, initial = false) {
   window.puzzleFilm?.stop();
   board = puzzle;
   day = date;
-  storageKey = day ? 'daily:' + day + ':' + board.id : board.id;
+  const previousKey = day ? 'daily:' + day + ':' + board.id : board.id;
+  storageKey = board.previous ? 'defense2:' + previousKey : previousKey;
+  const past = board.previous && read(previousKey, []);
+  const historyPanel = byId('history');
+  historyPanel.hidden = !(Array.isArray(past) && past.length && past.length <= maxTries &&
+    past.every(key => typeof key === 'string' && Object.hasOwn(board.previous.scores, key)));
+  if (!historyPanel.hidden) {
+    historyPanel.querySelector('div').replaceChildren(...past.map((key, i) => {
+      const label = key.split(',').map(id => card(id).name).join(' → ');
+      return element('p', 'Try ' + (i+1) + ' · ' + label + ' · ' +
+        board.previous.scores[key].join(' / ') + ' yd · Target ' + board.previous.target);
+    }));
+  }
   if (!day) save('practice', board.id);
   if (fresh && !day) save(storageKey, []);
   const stored = read(storageKey, []);
@@ -106,6 +125,7 @@ function openPuzzle(puzzle, date = '', fresh = false, initial = false) {
     box.append(element('strong', look.name), element('p', look.clue));
     return box;
   }));
+  byId('pressure').hidden = day !== '' || board !== puzzles[0];
   makeHand();
   if (tested.length) report(!initial);
   else plan(!initial);
@@ -183,6 +203,8 @@ function renderOrder() {
 function bonusLine(outcomes, ids, i) {
   const c = card(ids[i]);
   const diffs = outcomes.map((o,j) => Number(number(o.gains[i] - c.baseline[j])));
+  const escaped = outcomes.findIndex((o,j) => c.baseline[j] <= 0 && o.gains[i] > 0);
+  if (escaped >= 0) return c.name + ' gets through against ' + board.looks[escaped].name + ' for ' + outcomes[escaped].gains[i] + ' yards.';
   const amount = diffs[0] === diffs[1] ? '+' + diffs[0] + ' yards' : 'extra yards';
   return (c.name === 'Y Cross' ? 'Defense stretched! ' : 'Good setup! ') + c.name + ' gets ' + amount + '.';
 }
@@ -199,6 +221,21 @@ function coaching(key) {
   const add = best.find(id => !ids.includes(id));
   const drop = ids.find(id => !best.includes(id));
   const outcomes = board.results[best.join(',')];
+  for (const [j, result] of board.results[key].entries()) {
+    const i = result.gains.findIndex(g => g <= 0);
+    if (i < 0) continue;
+    const name = card(ids[i]).name;
+    const msg = {
+      TACKLE_FOR_LOSS: 'They read the repeat. ' + name + ' lost ' + -result.gains[i] + ' yards.',
+      SACK: 'The blitz got home. ' + name + ' lost ' + -result.gains[i] + ' yards.',
+      INCOMPLETE: board.looks[j].name + ' broke up ' + name + '.',
+      STUFF: board.looks[j].name + ' stopped ' + name + ' at the line.',
+    }[result.events?.[i]];
+    if (!msg) continue;
+    if (add) return msg + ' Try ' + card(add).name + ' instead of ' + card(drop).name + '.';
+    const move = best.findIndex((id,k) => ids[k] !== id);
+    return msg + ' Try ' + card(best[move]).name + ' in slot ' + (move + 1) + '.';
+  }
   const boosted = best.findIndex((id,i) => outcomes.some((o,j) => o.gains[i] > card(id).baseline[j]));
   if (add) {
     if (board === puzzles[0]) {
@@ -234,7 +271,7 @@ function updateScore(score, yards, settled) {
   const cleared = total >= board.target;
   score.classList.toggle('clear', cleared);
   score.children[1].textContent = total + ' / ' + board.target + ' yd';
-  score.children[2].firstChild.style.width = Math.min(100, total / board.target * 100) + '%';
+  score.children[2].firstChild.style.width = Math.max(0, Math.min(100, total / board.target * 100)) + '%';
   score.lastChild.textContent = cleared ? '✓ Cleared' : number(board.target - total) + (settled ? ' yd short' : ' yd to go');
 }
 function attemptRow(key, index) {
@@ -253,9 +290,11 @@ function attemptRow(key, index) {
     tr.append(element('th', card(id).name));
     outcomes.forEach((o,j) => {
       const td = tr.insertCell();
-      td.textContent = o.gains[i];
+      const event = o.events?.[i];
+      td.textContent = o.gains[i] === 0 ? 'No gain' : number(o.gains[i]);
+      if (event) td.append(element('small', eventName(event), 'event'));
       const extra = o.gains[i] - card(id).baseline[j];
-      if (extra > 0) td.append(element('small',' incl. +' + number(extra)));
+      if (extra > 0 && card(id).baseline[j] > 0) td.append(element('small',' incl. +' + number(extra)));
     });
   });
   row.append(table,button('Watch this try', 'watch secondary', () => replay(key, index, false)));
@@ -280,16 +319,29 @@ function report(focus = true) {
   const close = missed.length === 1 && board.target - missed[0].score <= 2;
   byId('outcome').textContent = won ? 'You beat both looks!' : done ? 'Out of tries' : close ? 'So close!' : missed.length === 1 ? 'One defense down' : 'Try a new approach';
   scoreboards(byId('final-scores'), board.results[key]);
+  if (tested.length > 1) {
+    const prior = board.results[tested.at(-2)];
+    [...byId('final-scores').children].forEach((panel, j) => {
+      const delta = Number(number(board.results[key][j].score - prior[j].score));
+      const label = delta === 0 ? 'Same' : yardLabel(delta);
+      panel.append(element('span', label + ' vs try ' + (tested.length-1), 'delta' + (delta < 0 ? ' stopped' : '')));
+    });
+  }
   byId('coach').textContent = coaching(key);
   byId('edit-order').hidden = done;
   byId('edit-order').textContent = 'Change my plays · ' + (3-tested.length) + (tested.length === 2 ? ' try left' : ' tries left');
   byId('another').hidden = !done;
+  byId('another').textContent = board === puzzles[0] && !day && !read('remaining', null)
+    ? 'Next puzzle · Loaded Box' : 'Play another puzzle';
   byId('daily').hidden = !done || !!day;
   byId('solution').hidden = !done || won;
   byId('solution').open = false;
   byId('solution').querySelector('p').textContent = done && !won ? wins()[0].split(',').map(id => card(id).name).join(' → ') : '';
   byId('attempts').replaceChildren(...tested.map(attemptRow).reverse());
-  byId('finish').hidden = !done;
+  byId('full-game').hidden = byId('finish').hidden = !done;
+  byId('compare-open').textContent = tested.length > 1 ? 'Compare tries ' + (tested.length-1) + ' and ' + tested.length + ' →'
+    : won ? 'See what made it work →' : 'Compare both defenses →';
+  byId('compare-open').hidden = !window.puzzleCompare;
   byId('reset').hidden = !!day;
   byId('copy-status').textContent = '';
   byId('share-result').hidden = true;
@@ -321,6 +373,18 @@ byId('edit-order').addEventListener('click', () => {
   byId('call-panel').scrollIntoView({ block: 'start' });
 });
 byId('back-result').addEventListener('click', () => report());
+byId('pressure').addEventListener('click', () => openPuzzle(find('heavy-traffic')));
+byId('compare-open').addEventListener('click', () => {
+  showScreen('comparison', 'comparison-title');
+  window.puzzleCompare.show(board, tested, solved(tested.at(-1)));
+});
+byId('back-report').addEventListener('click', () => {
+  window.puzzleCompare.stop();
+  showScreen('report');
+  if (finished() && !day) byId('mode-actions').hidden = true;
+  byId('compare-open').focus({ preventScroll: true });
+  byId('compare-open').scrollIntoView({ block: 'nearest' });
+});
 byId('another').addEventListener('click', () => { if (finished()) nextPuzzle(); });
 byId('reset').addEventListener('click', () => { if (!day) openPuzzle(board, '', true); });
 function openDaily() {

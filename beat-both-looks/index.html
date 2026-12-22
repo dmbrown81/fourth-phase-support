@@ -16,11 +16,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/ceiling.png">
   <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="puzzle.css?v=coach1">
-  <script src="board.js?v=coach1" defer></script>
-  <script src="presentation.js?v=coach1" defer></script>
-  <script src="replay.js?v=coach1" defer></script>
-  <script src="puzzle.js?v=coach1" defer></script>
+  <link rel="stylesheet" href="puzzle.css?v=film2">
+  <script src="board.js?v=film2" defer></script>
+  <script src="presentation.js?v=film2" defer></script>
+  <script src="replay.js?v=film2" defer></script>
+  <script src="compare.js?v=film2" defer></script>
+  <script src="puzzle.js?v=film2" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -77,6 +78,7 @@
         <p class="puzzle-rules">You’re the offensive coordinator. Gain <strong id="goal">38 yards against each defense</strong> with the same 3 plays.</p>
         <div id="looks" class="looks" aria-label="Defensive looks"></div>
       </div>
+      <details id="history" hidden><summary>Previous version · saved results</summary><div></div></details>
       <section id="call-panel" class="controls" aria-labelledby="play-title">
         <div class="section-line"><h2 id="play-title">Set your order</h2><span id="progress" role="status"></span></div>
         <div class="slots" id="slots" aria-label="Play order"></div>
@@ -85,6 +87,7 @@
         <button class="primary" id="snap" type="button" disabled>Run plays</button>
         <p id="edit-help" hidden>Tap two slots to swap them. Tap a chosen card to remove it.</p>
         <button id="back-result" class="quiet-action" type="button" hidden>Review last try</button>
+        <button id="pressure" class="quiet-action" type="button" hidden>Face a loaded box →</button>
         <noscript><p>Enable JavaScript to play Beat Both Looks.</p></noscript>
       </section>
     </section>
@@ -113,12 +116,20 @@
       <div class="eyebrow" id="result-label"></div>
       <h2 id="outcome" tabindex="-1"></h2>
       <div class="scoreboards" id="final-scores"></div>
+      <div class="store" id="full-game" hidden>
+        <div><h2>Play the full game</h2><p>Build a playbook. Coach a season.</p></div>
+        <div class="store-links">
+          <a id="store-iphone" href="https://apps.apple.com/app/id6819810111?pt=129571685&amp;ct=beat-both-looks&amp;mt=8">iPhone</a>
+          <a id="store-android" href="https://play.google.com/store/apps/details?id=com.dominicbrown.fourthphase&amp;referrer=utm_source%3Dbeat-both-looks%26utm_campaign%3Dbeat-both-looks">Android</a>
+        </div>
+      </div>
       <p class="coach" id="coach"></p>
       <div class="result-controls">
         <button type="button" class="primary" id="edit-order">Change my plays</button>
         <button type="button" class="primary" id="another">Play another puzzle</button>
         <button type="button" class="secondary" id="daily">Daily challenge</button>
       </div>
+      <button type="button" class="secondary compare-open" id="compare-open">Compare plays</button>
       <div id="attempts"></div>
       <details id="solution" hidden><summary>See a winning order</summary><p></p></details>
       <div id="finish" hidden>
@@ -128,14 +139,28 @@
         </div>
         <textarea id="share-result" aria-label="Spoiler-free result" readonly rows="5" hidden></textarea>
         <p id="copy-status" role="status"></p>
-      <div class="store">
-        <div><h2>Full Fourth Phase game</h2><p>Build your playbook and coach full seasons on iPhone and Android.</p></div>
-        <div class="store-links">
-          <a id="store-iphone" href="https://apps.apple.com/app/id6819810111?pt=129571685&amp;ct=beat-both-looks&amp;mt=8">iPhone</a>
-          <a id="store-android" href="https://play.google.com/store/apps/details?id=com.dominicbrown.fourthphase&amp;referrer=utm_source%3Dbeat-both-looks%26utm_campaign%3Dbeat-both-looks">Android</a>
-        </div>
       </div>
+    </section>
+    <section id="comparison" hidden aria-labelledby="comparison-title">
+      <div class="section-line">
+        <h2 id="comparison-title" tabindex="-1">Compare plays</h2>
+        <button type="button" class="quiet-action" id="back-report">Back to results</button>
       </div>
+      <div id="compare-options" aria-label="Choose a defense" role="group"></div>
+      <div class="compare-grid">
+        <article><div class="compare-heading"><strong></strong><span></span></div>
+          <canvas width="640" height="300" aria-hidden="true"></canvas><div class="compare-order"></div><div class="call-result"></div></article>
+        <article><div class="compare-heading"><strong></strong><span></span></div>
+          <canvas width="640" height="300" aria-hidden="true"></canvas><div class="compare-order"></div><div class="call-result"></div></article>
+      </div>
+      <div class="timeline">
+        <button id="compare-play" type="button" class="secondary">Replay</button>
+        <input type="range" id="compare-time" min="0" max="40" value="40" aria-label="Replay position">
+      </div>
+      <p id="change" role="status"></p>
+      <div id="follow" aria-label="Follow a play" role="group"></div>
+      <p id="film-status" role="status"></p>
+      <div id="compare-tries" role="group" aria-label="Compare attempts"></div>
     </section>
     <div id="mode-actions" hidden>
       <button type="button" class="quiet-action" id="switch-mode">Daily challenge</button>

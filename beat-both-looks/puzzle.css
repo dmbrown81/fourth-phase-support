@@ -165,6 +165,10 @@ td small { color: var(--gold); white-space: nowrap; }
 #share-result { margin-top: .75rem; }
 #copy-status { color: var(--green); }
 .store h2 { font-size: 1.7rem; }
+.purchase-terms { color: var(--muted); font-size: .88rem; line-height: 1.4; margin-top: .14rem; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #report .store h2:first-child { font-size: 1.15rem; }
+}
 @media (max-width: 685px) {
   .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .card { min-height: 101px; padding: .54rem; gap: .26rem; }
